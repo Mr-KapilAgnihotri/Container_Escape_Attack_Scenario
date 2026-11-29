@@ -1,0 +1,4 @@
+packer/output-*/
+packer/packer_cache/
+*.qcow2
+*.iso
