@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Operations Diagnostics Portal</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 640px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+      input {
+        padding: 8px;
+        width: 70%;
+      }
+      button {
+        padding: 8px 16px;
+      }
+      pre {
+        background: #111;
+        color: #0f0;
+        padding: 12px;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+      .muted {
+        color: #666;
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="muted">
+      Signed in as {{ user }} - <a href="{{ url_for('logout') }}">log out</a>
+    </p>
+    <h1>Network Diagnostics</h1>
+    <p>Enter a hostname or IP address to run a connectivity check.</p>
+    <form method="post">
+      <input name="host" placeholder="example.com" autofocus />
+      <button type="submit">Run check</button>
+    </form>
+    {% if output %}
+    <h2>Result</h2>
+    <pre>{{ output }}</pre>
+    {% endif %}
+  </body>
+</html>
