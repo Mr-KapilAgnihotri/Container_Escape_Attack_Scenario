@@ -63,6 +63,16 @@ source "qemu" "debian-target" {
 build {
   sources = ["source.qemu.debian-target"]
 
+  provisioner "file" {
+    source      = "../app"
+    destination = "/tmp/app"
+  }
+
+  provisioner "file" {
+    source      = "../docker"
+    destination = "/tmp/docker"
+  }
+
   provisioner "shell" {
     environment_vars = [
       "DEBIAN_FRONTEND=noninteractive",
@@ -71,6 +81,7 @@ build {
     execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
     scripts = [
       "scripts/docker.sh",
+      "scripts/scenario.sh",
       "scripts/permissions.sh"
     ]
   }
