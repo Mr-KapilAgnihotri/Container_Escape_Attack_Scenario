@@ -10,8 +10,8 @@ services:
       - "5000:5000"
 
 
-    # There is the DELIBERATE misconfiguration that results in the container escape.
-    # Mounted the host's Docker control socket into the container. Container-root command is gained through this .
+    ## There is the DELIBERATE misconfiguration that results in the container escape.
+    ## Mounted the host's Docker control socket into the container. Container-root command is gained through this .
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
 
