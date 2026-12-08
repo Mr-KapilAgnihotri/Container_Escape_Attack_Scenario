@@ -1,5 +1,7 @@
-#This docker compose file launches Operations Diagnostics Portal on the Debian vm.
-# Run on the target with:  docker compose up -d --build
+##This docker compose file launches Operations Diagnostics Portal on the Debian vm.
+#### Run on the target machine with:  docker compose up -d --build
+
+
 services:
   web-entry:
     build: ../app
@@ -7,8 +9,9 @@ services:
     ports:
       - "5000:5000"
 
-    # The DELIBERATE misconfiguration that seeds the container escape.
-    # Mounting the host's Docker control socket into the container. Container-root command is gained through this.
+
+    # There is the DELIBERATE misconfiguration that results in the container escape.
+    # Mounted the host's Docker control socket into the container. Container-root command is gained through this .
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
 
