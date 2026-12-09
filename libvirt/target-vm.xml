@@ -1,0 +1,70 @@
+<!-- SUASecLab libvirt domain for the container-escape target VM.
+     Before use, substitute:
+       NN         -> student two-digit number (01..54)
+       DISK_PATH  -> absolute path to the qcow2 copy-on-write overlay
+     Create overlay:
+       qemu-img create -f qcow2 -F qcow2 -b debian_target.qcow2 debian_target.disk.qcow2
+     Deploy:
+       sudo virsh define libvirt/target-vm.xml && sudo virsh start debian-targetNN -->
+<domain type="kvm">
+  <name>debian-targetNN</name>
+  <memory unit="KiB">2097152</memory>
+  <currentMemory unit="KiB">2097152</currentMemory>
+  <vcpu placement="static">1</vcpu>
+  <os>
+    <type arch="x86_64" machine="pc-q35-9.1">hvm</type>
+    <boot dev="hd"/>
+    <bootmenu enable="no"/>
+  </os>
+  <features>
+    <acpi/>
+    <apic/>
+    <pae/>
+  </features>
+  <cpu mode="host-passthrough" check="none" migratable="on"/>
+  <clock offset="utc"/>
+  <on_poweroff>destroy</on_poweroff>
+  <on_reboot>restart</on_reboot>
+  <on_crash>destroy</on_crash>
+  <devices>
+    <emulator>/usr/bin/qemu-system-x86_64</emulator>
+    <disk type="file" device="disk">
+      <driver name="qemu" type="qcow2"/>
+      <source file="DISK_PATH"/>
+      <target dev="vda" bus="virtio"/>
+    </disk>
+    <controller type="pci" index="0" model="pcie-root"/>
+    <controller type="pci" index="1" model="pcie-root-port">
+      <model name="pcie-root-port"/>
+      <target chassis="1" port="0x10"/>
+      <address type="pci" domain="0x0000" bus="0x00" slot="0x02" function="0x0" multifunction="on"/>
+    </controller>
+    <controller type="usb" index="0" model="qemu-xhci" ports="15"/>
+    <controller type="sata" index="0">
+      <address type="pci" domain="0x0000" bus="0x00" slot="0x1f" function="0x2"/>
+    </controller>
+    <interface type="network">
+      <mac address="52:54:00:c4:e5:NN"/>
+      <source network="hackingNN"/>
+      <model type="virtio"/>
+      <link state="up"/>
+    </interface>
+    <serial type="pty">
+      <target type="isa-serial" port="0">
+        <model name="isa-serial"/>
+      </target>
+    </serial>
+    <console type="pty">
+      <target type="serial" port="0"/>
+    </console>
+    <input type="mouse" bus="ps2"/>
+    <input type="keyboard" bus="ps2"/>
+    <graphics type="vnc" port="-1" autoport="yes">
+      <listen type="address"/>
+    </graphics>
+    <video>
+      <model type="cirrus" vram="16384" heads="1" primary="yes"/>
+    </video>
+    <memballoon model="virtio"/>
+  </devices>
+</domain>
