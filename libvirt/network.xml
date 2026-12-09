@@ -1,0 +1,14 @@
+<!-- SUASecLab isolated student network (replace NN with 01..54).
+     Only needed for standalone testing; SUASecLab already creates hackingNN.
+     sudo virsh net-create libvirt/network.xml -->
+<network>
+  <name>hackingNN</name>
+  <bridge name="virbrNN" stp="on" delay="0"/>
+  <mac address="52:54:00:9c:b3:NN"/>
+  <domain name="hackingNN"/>
+  <ip address="192.168.2NN.1" netmask="255.255.255.0">
+    <dhcp>
+      <range start="192.168.2NN.128" end="192.168.2NN.254"/>
+    </dhcp>
+  </ip>
+</network>
