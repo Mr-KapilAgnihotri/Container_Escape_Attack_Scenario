@@ -29,6 +29,12 @@
         color: #666;
         font-size: 0.9em;
       }
+      .flag {
+        background: #f3f3f3;
+        border: 1px solid #ddd;
+        padding: 8px 12px;
+        font-family: monospace;
+      }
     </style>
   </head>
   <body>
@@ -36,6 +42,10 @@
       Signed in as {{ user }} - <a href="{{ url_for('logout') }}">log out</a>
     </p>
     <h1>Network Diagnostics</h1>
+
+    <!-- Flag 1: reward for passing the login. -->
+    <p class="flag">Access flag: {{ flag1 }}</p>
+
     <p>Enter a hostname or IP address to run a connectivity check.</p>
     <form method="post">
       <input name="host" placeholder="example.com" autofocus />
