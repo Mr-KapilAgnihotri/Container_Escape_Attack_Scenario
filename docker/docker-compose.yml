@@ -6,6 +6,10 @@ services:
     container_name: ops-portal
     ports:
       - "5000:5000"
+    environment:
+      - FLAG_1=${FLAG_1:-FLAG1_PLACEHOLDER}
+      - FLAG_2=${FLAG_2:-FLAG2_PLACEHOLDER}
+      - FLAG_3=${FLAG_3:-FLAG3_PLACEHOLDER}
     # The DELIBERATE misconfiguration that seeds the container escape.
     # Mounting the host's Docker control socket into the container.
     # Container-root command is gained through this.
