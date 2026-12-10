@@ -6,18 +6,15 @@ from flask import Flask, request, render_template, redirect, url_for, session
 app = Flask(__name__)
 
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-not-secret")
-
 DB_PATH = os.path.join(os.path.dirname(__file__), "users.db")
 
-
 def init_db():
-    """Creates the users table and add Vuln 1."""
+    # user table creation with vuln 1
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
         "CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password TEXT)"
     )
-    # Weak default credentials.
-    # A student guesses or brute-forces admin username and password to reach the diagnostics page.
+    # Weak default credentials
     conn.execute("INSERT OR IGNORE INTO users VALUES (?, ?)", ("admin", "admin123"))
     conn.commit()
     conn.close()
@@ -30,7 +27,7 @@ def login():
         username = request.form.get("username", "")
         password = request.form.get("password", "")
         conn = sqlite3.connect(DB_PATH)
-        # login is not sql injection only problem is weak password
+        # Login is NOT SQL-injectable.
         cur = conn.execute(
             "SELECT username FROM users WHERE username = ? AND password = ?",
             (username, password),
@@ -44,20 +41,19 @@ def login():
     return render_template("login.html", error=error)
 
 
+
 @app.route("/diagnostics", methods=["GET", "POST"])
 def diagnostics():
-    """The diagnostics tool, Vuln 2 (command injection) here"""
+    """The diagnostics tool. Vuln 2 (command injection) lives here."""
     if "user" not in session:
         return redirect(url_for("login"))
 
     output = None
     if request.method == "POST":
         host = request.form.get("host", "")
-
         for bad in [";", "&&"]:
             host = host.replace(bad, "")
-
-        # the injection point.
+        # The injection point for shell command.
         cmd = "ping -c 1 " + host
         try:
             result = subprocess.run(
@@ -67,7 +63,11 @@ def diagnostics():
         except subprocess.TimeoutExpired:
             output = "Diagnostic timed out."
 
-    return render_template("diagnostics.html", output=output, user=session["user"])
+    # Flag1 - on getting past the login(Vuln1).a flag is showen on the dashboard and its value is injected per deployment via the FLAG_1 env var.
+    flag1 = os.environ.get("FLAG_1", "FLAG1_PLACEHOLDER")
+    return render_template(
+        "diagnostics.html", output=output, user=session["user"], flag1=flag1
+    )
 
 
 @app.route("/logout")
@@ -76,9 +76,10 @@ def logout():
     return redirect(url_for("login"))
 
 
-# seed db python server at import time , gunicorn donot run __main block
-init_db()
 
-# local test without docker
+# Seed the DB at import so it works under gunicorn too.
+init_db()
+# Local test without Docker.
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
+
