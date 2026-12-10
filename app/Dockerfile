@@ -1,12 +1,10 @@
 FROM python:3.12-slim
 
-# The diagnostics feature runs `ping`, so the binary must exist in the image.
+# The diagnostics feature runs `ping`; `gosu` lets the entrypoint drop from root to appuser.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends iputils-ping \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iputils-ping gosu \
     && rm -rf /var/lib/apt/lists/*
 
-
-# creates non root user
 RUN useradd -m appuser
 
 WORKDIR /app
@@ -14,10 +12,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
-# Keep root entrypoint outside appuser-owned /app.
+# Keep root entrypoint outside appuser-owned /app and unreadable by appuser.
 RUN mv /app/entrypoint.sh /usr/local/bin/entrypoint.sh \
     && chown root:root /usr/local/bin/entrypoint.sh \
-    && chmod 755 /usr/local/bin/entrypoint.sh \
+    && chmod 700 /usr/local/bin/entrypoint.sh \
     && chown -R appuser:appuser /app
 
 # Stage 3: intentional SUID-root bash for in-container privilege escalation (`system-check -p`).
