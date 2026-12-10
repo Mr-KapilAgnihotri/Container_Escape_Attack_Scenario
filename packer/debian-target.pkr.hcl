@@ -85,4 +85,19 @@ build {
       "scripts/permissions.sh"
     ]
   }
+
+  # Download generated flags and scenario metadata into the output directory.
+  provisioner "file" {
+    sources = [
+      "/tmp/configuration.json",
+      "/tmp/flags.txt"
+    ]
+    destination = "${var.output_directory}/"
+    direction   = "download"
+  }
+
+  # Remove exported files from the guest so students cannot read them on the host.
+  provisioner "shell" {
+    inline = ["rm -f /tmp/flags.txt /tmp/configuration.json"]
+  }
 }
