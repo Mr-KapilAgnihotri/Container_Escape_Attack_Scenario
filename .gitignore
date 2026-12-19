@@ -2,3 +2,10 @@ packer/output-*/
 packer/packer_cache/
 *.qcow2
 *.iso
+flags/secret.key
+deploy/flags.env
+deploy/student-*/
+flags.json
+benchmark_results.csv
+__pycache__/
+*.pyc
