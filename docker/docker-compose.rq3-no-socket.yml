@@ -1,0 +1,14 @@
+# Single hardening measure to remove the host Docker socket mount.
+# Stages 1-3 will still remain reachable but Stage 4 at the moment is completely blocked.
+
+services:
+  web-entry:
+    build: ../app
+    container_name: ops-portal
+    ports:
+      - "5000:5000"
+    environment:
+      - FLAG_1=${FLAG_1:-FLAG1_PLACEHOLDER}
+      - FLAG_2=${FLAG_2:-FLAG2_PLACEHOLDER}
+      - FLAG_3=${FLAG_3:-FLAG3_PLACEHOLDER}
+    restart: always
