@@ -4,50 +4,33 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Operations Diagnostics Portal</title>
-    <style>
-      body {
-        font-family: system-ui, sans-serif;
-        max-width: 640px;
-        margin: 40px auto;
-        padding: 0 16px;
-      }
-      input {
-        padding: 8px;
-        width: 70%;
-      }
-      button {
-        padding: 8px 16px;
-      }
-      pre {
-        background: #111;
-        color: #0f0;
-        padding: 12px;
-        overflow: auto;
-        white-space: pre-wrap;
-      }
-      .muted {
-        color: #666;
-        font-size: 0.9em;
-      }
-    </style>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
   </head>
-   <body>
-    <p class="muted">
-      Signed in as {{ user }} - <a href="{{ url_for('logout') }}">log out</a>
-    </p>
-    <h1>Network Diagnostics</h1>
+  <body class="diag-body">
+    <div class="diag-card">
+      <div class="top-bar">
+        <span class="muted">Signed in as {{ user }}</span>
+        <a href="{{ url_for('logout') }}">log out</a>
+      </div>
+      <h1>Network Diagnostics</h1>
 
-    <!-- Flag 1: reward for passing the login. -->
-    <p class="flag">Access flag: {{ flag1 }}</p>
+      <!-- Flag 1 -->
+      <p class="flag">Access flag: {{ flag1 }}</p>
 
-    <p>Enter a hostname or IP address to run a connectivity check.</p>
-    <form method="post">
-      <input name="host" placeholder="example.com" autofocus />
-      <button type="submit">Run check</button>
-    </form>
-    {% if output %}
-    <h2>Result</h2>
-    <pre>{{ output }}</pre>
-    {% endif %}
+      <p class="intro">
+        Enter a hostname or IP address to run a connectivity check.
+      </p>
+      <form method="post" class="diag-form">
+        <input name="host" placeholder="example.com" autofocus />
+        <button type="submit" class="btn-primary">Run check</button>
+      </form>
+      {% if output %}
+      <h2>Result</h2>
+      <pre>{{ output }}</pre>
+      {% endif %}
+    </div>
   </body>
 </html>
