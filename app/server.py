@@ -6,6 +6,12 @@ from flask import Flask, request, render_template, redirect, url_for, session
 app = Flask(__name__)
 
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-not-secret")
+
+app.config.update(
+    SESSION_COOKIE_SAMESITE="None",
+    SESSION_COOKIE_SECURE=True,
+)
+
 DB_PATH = os.path.join(os.path.dirname(__file__), "users.db")
 
 def init_db():
