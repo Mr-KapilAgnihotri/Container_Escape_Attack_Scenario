@@ -1,121 +1,129 @@
 #!/usr/bin/env python3
 """
-flag generator and verifier
-
-Each flag is HMAC-SHA256(secret, "<matrikel>:<stage>") ------------ 16 hex chars.
-The secret file always stay on host and never touches the vm of students.
-
-Examples:
-  python3 flags/generate_flags.py key --students students.txt --secret-file flags/secret.key --out flags.json
-  python3 flags/generate_flags.py student --matrikel 321152 --secret-file flags/secret.key --out deploy/flags.env --flags-txt deploy/flags.txt
-  python3 flags/generate_flags.py verify --matrikel 321152 --stage 4 --flag <token> --secret-file flags/secret.key
+Flags generator and verifier for the SUASecLab scenario, it uses HMAC-SHA256(secret, "<matrikel>:<stage>")
+Keep the secret key on the host only and never copy it into student's VM.
 """
 
 import argparse
 import hashlib
 import hmac
 import json
+import os
 import sys
 
-STAGES = ["stage1", "stage2", "stage3", "stage4", "stage5"]
+STAGES = ("stage1", "stage2", "stage3", "stage4", "stage5")
 
 
-def normalize_stage(raw: str) -> str:
-    value = raw.strip().lower()
-    if value in {"1", "2", "3", "4", "5"}:
-        return f"stage{value}"
-    if value in STAGES:
-        return value
-    raise SystemExit(f"Invalid stage '{raw}'. Expected 1-5 or stage1-stage5.")
+def load_secret(filepath):
+    with open(filepath, "rb") as f:
+        data = f.read().strip()
+    if not data:
+        sys.exit("Error: secret key file is empty")
+    return data
 
 
-def make_flag(secret: bytes, matrikel: str, stage: str) -> str:
-    msg = f"{matrikel.strip()}:{stage}".encode("utf-8")
-    return hmac.new(secret, msg, hashlib.sha256).hexdigest()[:16]
+def compute_flag(secret, matrikel, stage):
+    matrikel = matrikel.strip()
+    if not matrikel:
+        sys.exit("Error: empty matrikel number")
+    payload = f"{matrikel}:{stage}".encode("utf-8")
+    return hmac.new(secret, payload, hashlib.sha256).hexdigest()[:16]
 
 
-def read_secret(path: str) -> bytes:
-    with open(path, "rb") as fh:
-        secret = fh.read().strip()
-    if not secret:
-        raise SystemExit("Secret key file is empty.")
-    return secret
+def parse_stage(raw):
+    s = raw.strip().lower()
+    if s in ("1", "2", "3", "4", "5"):
+        return "stage" + s
+    if s in STAGES:
+        return s
+    sys.exit(f"Invalid stage '{raw}' (use 1-5 or stage1-stage5)")
 
 
-def cmd_key(args: argparse.Namespace) -> int:
-    secret = read_secret(args.secret_file)
-    with open(args.students, encoding="utf-8") as fh:
-        students = [line.strip() for line in fh if line.strip() and not line.lstrip().startswith("#")]
-
-    answer_key = {m: {s: make_flag(secret, m, s) for s in STAGES} for m in students}
-    with open(args.out, "w", encoding="utf-8") as fh:
-        json.dump(answer_key, fh, indent=2)
-        fh.write("\n")
-    print(f"Wrote answer key for {len(students)} student(s) to {args.out}")
-    return 0
+def save_secret_file(filepath, content):
+    fd = os.open(filepath, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        os.chmod(filepath, 0o600)
+        f.write(content)
 
 
-def cmd_student(args: argparse.Namespace) -> int:
-    secret = read_secret(args.secret_file)
-    values = [(s, make_flag(secret, args.matrikel, s)) for s in STAGES]
-    env_text = "\n".join(f"FLAG_{s.upper()}={val}" for s, val in values) + "\n"
+def build_parser():
+    p = argparse.ArgumentParser(description="SUASecLab flag tool (HMAC-SHA256)")
+    sub = p.add_subparsers(dest="cmd", required=True)
 
-    if args.out:
-        with open(args.out, "w", encoding="utf-8") as fh:
-            fh.write(env_text)
-        print(f"Wrote {args.out} for matrikel {args.matrikel} (deploy to /opt/scenario/flags.env)")
-    else:
-        print(env_text, end="")
+    p_key = sub.add_parser("key", help="generate JSON answer key for a student list")
+    p_key.add_argument("--students", required=True, help="text file with one matrikel per line")
+    p_key.add_argument("--secret-file", required=True, help="host secret key")
+    p_key.add_argument("--out", default="flags.json", help="output json file (default: flags.json)")
 
-    if args.flags_txt:
-        txt_body = "\n".join(val for _, val in values) + "\n"
-        with open(args.flags_txt, "w", encoding="utf-8") as fh:
-            fh.write(txt_body)
-        print(f"Wrote SUASecLab flags list to {args.flags_txt}")
-    return 0
+    p_stu = sub.add_parser("student", help="generate flags.env for a single student")
+    p_stu.add_argument("--matrikel", required=True)
+    p_stu.add_argument("--secret-file", required=True)
+    p_stu.add_argument("--out", default="", help="write env file here instead of stdout")
+    p_stu.add_argument("--flags-txt", default="", help="also write raw flag list (one per line)")
 
+    p_ver = sub.add_parser("verify", help="check a submitted flag")
+    p_ver.add_argument("--matrikel", required=True)
+    p_ver.add_argument("--stage", required=True, help="1-5 or stage1-stage5")
+    p_ver.add_argument("--flag", required=True)
+    p_ver.add_argument("--secret-file", required=True)
 
-def cmd_verify(args: argparse.Namespace) -> int:
-    secret = read_secret(args.secret_file)
-    stage = normalize_stage(args.stage)
-    expected = make_flag(secret, args.matrikel, stage)
-    submitted = args.flag.strip().lower()
-
-    if hmac.compare_digest(expected, submitted):
-        print(f"VALID   (matrikel={args.matrikel}, stage={stage})")
-        return 0
-
-    print(f"INVALID (matrikel={args.matrikel}, stage={stage})")
-    return 1
+    return p
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="SUASecLab HMAC-SHA256 flag generator and verifier")
-    sub = parser.add_subparsers(dest="mode", required=True)
+def main():
+    args = build_parser().parse_args()
+    secret = load_secret(args.secret_file)
 
-    pk = sub.add_parser("key", help="Generate whole-class JSON answer key")
-    pk.add_argument("--students", required=True, help="File with one matriculation number per line")
-    pk.add_argument("--secret-file", required=True, help="Path to instructor secret key file")
-    pk.add_argument("--out", default="flags.json", help="Output JSON path")
-    pk.set_defaults(func=cmd_key)
+    if args.cmd == "key":
+        students = []
+        with open(args.students, encoding="utf-8") as f:
+            for line in f:
+                entry = line.strip()
+                if entry and not entry.startswith("#"):
+                    students.append(entry)
 
-    ps = sub.add_parser("student", help="Generate one student's launch-time flags.env")
-    ps.add_argument("--matrikel", required=True, help="Student matriculation number")
-    ps.add_argument("--secret-file", required=True, help="Path to instructor secret key file")
-    ps.add_argument("--out", default="", help="Output flags.env path (prints to stdout if omitted)")
-    ps.add_argument("--flags-txt", default="", help="Optional SUASecLab flags.txt output path")
-    ps.set_defaults(func=cmd_student)
+        result = {}
+        for m in students:
+            result[m] = {}
+            for st in STAGES:
+                result[m][st] = compute_flag(secret, m, st)
 
-    pv = sub.add_parser("verify", help="Verify a student's submitted flag")
-    pv.add_argument("--matrikel", required=True, help="Student matriculation number")
-    pv.add_argument("--stage", required=True, help="Stage number (1-5 or stage1-stage5)")
-    pv.add_argument("--flag", required=True, help="Submitted 16-char flag token")
-    pv.add_argument("--secret-file", required=True, help="Path to instructor secret key file")
-    pv.set_defaults(func=cmd_verify)
+        save_secret_file(args.out, json.dumps(result, indent=2) + "\n")
+        print(f"Done: wrote flags for {len(students)} student(s) to {args.out}")
+        return
 
-    args = parser.parse_args()
-    return args.func(args)
+    if args.cmd == "student":
+        flags = []
+        env_lines = []
+        for st in STAGES:
+            token = compute_flag(secret, args.matrikel, st)
+            flags.append(token)
+            env_lines.append(f"FLAG_{st.upper()}={token}")
+
+        env_output = "\n".join(env_lines) + "\n"
+        if args.out:
+            save_secret_file(args.out, env_output)
+            print(f"Wrote {args.out} for {args.matrikel} (copy to /opt/scenario/flags.env)")
+        else:
+            sys.stdout.write(env_output)
+
+        if args.flags_txt:
+            save_secret_file(args.flags_txt, "\n".join(flags) + "\n")
+            print(f"Wrote flag list to {args.flags_txt}")
+        return
+
+    if args.cmd == "verify":
+        stage = parse_stage(args.stage)
+        expected = compute_flag(secret, args.matrikel, stage)
+        given = args.flag.strip().lower()
+
+        if hmac.compare_digest(expected, given):
+            print(f"VALID ({args.matrikel}, {stage})")
+            sys.exit(0)
+        else:
+            print(f"INVALID ({args.matrikel}, {stage})")
+            sys.exit(1)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
